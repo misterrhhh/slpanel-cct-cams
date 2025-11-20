@@ -18,8 +18,11 @@ const Footers: React.FC<Props> = ({ game, match }) => {
     const left = game.map.team_ct.physicalSide === "left" ? game.map.team_ct : game.map.team_t
     const right = game.map.team_ct.physicalSide === "right" ? game.map.team_ct : game.map.team_t
 
+    
+
     const leftPlayers = game.players.filter(p => p.team.id === left.id)
     const rightPlayers = game.players.filter(p => p.team.id === right.id)
+    console.log(leftPlayers)
 
 
     const leftPlacements = match.teamOne.physicalSide === "left" ? match.teamOne.placements : match.teamTwo.placements
