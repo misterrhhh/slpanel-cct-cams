@@ -44,4 +44,21 @@ export interface Match {
   title: string;
   teamOne: MatchTeam;
   teamTwo: MatchTeam;
+  vetos: Veto[];
+}
+
+export interface Veto {
+  map: string | null;
+  pickerId: string | null;
+  type: "ban" | "pick" | "decider";
+  winnerId: string | null;
+  score: string | null;
+  mapEnd: boolean;
+}
+
+export interface ExtendedResult {
+    winner: ExtendedTeam;
+    loser: ExtendedTeam;
+    map: ExtendedMap;
+    mapEnd: boolean;
 }

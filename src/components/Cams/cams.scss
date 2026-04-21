@@ -1,0 +1,102 @@
+.cams-team {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+}
+
+.single-cam {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    transition: all 500ms;
+
+    &.CT {
+        .cam-frame {
+            border-color: rgba(var(--color-ct), 1) !important;
+        }
+    }
+
+    &.T {
+        .cam-frame {
+            border-color: rgba(var(--color-t), 1) !important;
+        }
+    }
+
+    &.observed {
+        .cam-frame {
+            border-color: white !important;
+        }
+    }
+
+    &.dead {
+        filter: grayscale(100%) !important;
+    }
+
+    .cam-frame {
+        position: absolute;
+        z-index: 1;
+        inset: 0;
+        border: 20px solid;
+    }
+
+    .cam-container {
+        position: absolute;
+        z-index: 2;
+        width: 1880px;
+        height: 220px;
+        background-color: rgba(0, 0, 0, 0.7);
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 20px;
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        padding: 10px;
+        box-sizing: border-box;
+
+        .cam-team {
+            position: absolute;
+            width: 170px;
+            height: 170px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            left: 25px;
+
+            img {
+                max-height: 95%;
+                max-width: 95%;
+            }
+        }
+
+        .cam-name {
+            position: absolute;
+            left: 220px;
+            font-size: 220px;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            width: 1000px;
+            height: 100%;
+            display: flex;
+            justify-content: flex-start;
+            align-items: center;
+            overflow: hidden;
+            text-align: left;
+        }
+
+        .cam-weapon {
+            position: absolute;
+            z-index: 6;
+            right: 50px;
+            height: 160px;
+
+            transition: all 500ms;
+
+            * {
+                height: 100%;
+            }
+        }
+    }
+}

@@ -26,6 +26,9 @@ export const useBombTimer = () => {
     const rAFRef = useRef<number>(0);
 
     useEffect(() => {
+        const activeSocket = socket;
+        if (!activeSocket) return;
+
         const onData: Events["data"] = data => {
             const { bomb } = data;
 
@@ -52,7 +55,7 @@ export const useBombTimer = () => {
             setBombTime(p => state === "planted" ? findNewTime(p, countdown) : p);      
         }
 
-        socket.on("data", onData);
+        activeSocket.on("data", onData);
 
         const animationFrame = (time: number) => {
             if(previousTimeRef.current){
@@ -70,7 +73,7 @@ export const useBombTimer = () => {
         rAFRef.current = requestAnimationFrame(animationFrame);
 
         return () => {
-            socket.off("data", onData);
+            activeSocket.off("data", onData);
             if(rAFRef.current) cancelAnimationFrame(rAFRef.current);
         }
 

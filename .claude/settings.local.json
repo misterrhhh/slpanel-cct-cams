@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(npm list *)",
+      "Bash(node -e \"const m = require\\('./node_modules/vite-plugin-svgr/dist/index.cjs'\\); console.log\\(typeof m, Object.keys\\(m\\)\\)\")",
+      "Bash(node -e \"require\\('@svgr/core'\\)\")",
+      "Bash(node -e ' *)"
+    ]
+  }
+}

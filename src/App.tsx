@@ -1,110 +1,131 @@
-import React, { useEffect, useState } from 'react';
-import type { ExtendedCSGO, ExtendedPlayer, ExtendedTeam, Match, MatchTeam } from './types';
-import Layout from './components/Layout/Layout';
-import './App.css';
-import { io } from 'socket.io-client';
-import eventEmitter from './events/EventEmitter';
+import React, { useEffect, useRef, useState } from "react";
+import { Routes, Route, useParams } from "react-router-dom";
+import type {
+  ExtendedCSGO,
+  ExtendedResult,
+  Match,
+} from "./types";
+import "./App.css";
+import { io, Socket } from "socket.io-client";
+import eventEmitter from "./events/EventEmitter";
+import Layout from "./components/Layout/Layout";
+import { SingleCam } from "./components/Cams/Cams";
 
-// Allow overriding the socket server via env (see .env.local). Falls back to localhost for dev.
-const SERVER_IP = import.meta.env.VITE_SOCKET_SERVER_IP ?? 'localhost';
-const SOCKET_SERVER_URL = `http://${SERVER_IP}:1906`;
+export let socket: Socket | null = null;
 
-const replaceHostWithServerIp = (url: string | null | undefined): string | null => {
-  if (!url) return url ?? null;
-  try {
-    const parsed = new URL(url);
-    parsed.hostname = SERVER_IP;
-    return parsed.toString();
-  } catch {
-    return url;
-  }
+type StageLinkRuntime = {
+  origin: string;
+  socketOrigin: string;
+  socketPath: string;
+  mode: "dev" | "prod";
 };
 
-const normalizeTeamAssets = (team: ExtendedTeam): ExtendedTeam => ({
-  ...team,
-  logo: replaceHostWithServerIp(team.logo),
-});
+declare global {
+  interface Window {
+    __STAGELINK__?: {
+      origin: string;
+      socketOrigin: string;
+      socketPath: string;
+    };
+  }
+}
 
-const normalizePlayerAssets = (player: ExtendedPlayer): ExtendedPlayer => ({
-  ...player,
-  avatar: replaceHostWithServerIp(player.avatar),
-  team: normalizeTeamAssets(player.team),
-});
+const getStageLinkRuntime = (): StageLinkRuntime => {
+  if (window.__STAGELINK__?.socketOrigin) {
+    return {
+      ...window.__STAGELINK__,
+      mode: "prod",
+    };
+  }
 
-const normalizeGameAssets = (data: ExtendedCSGO): ExtendedCSGO => ({
-  ...data,
-  map: {
-    ...data.map,
-    team_ct: normalizeTeamAssets(data.map.team_ct),
-    team_t: normalizeTeamAssets(data.map.team_t),
-  },
-  players: data.players.map(normalizePlayerAssets),
-  player: data.player ? normalizePlayerAssets(data.player) : null,
-});
+  const devOrigin = "http://localhost:1906";
 
-const normalizeMatchTeamAssets = (team: MatchTeam): MatchTeam => ({
-  ...team,
-  logo: replaceHostWithServerIp(team.logo) ?? '',
-});
-
-const normalizeMatchAssets = (matchData: Match): Match => ({
-  ...matchData,
-  teamOne: normalizeMatchTeamAssets(matchData.teamOne),
-  teamTwo: normalizeMatchTeamAssets(matchData.teamTwo),
-});
-
-// Create the socket without auto-connecting; connection is managed in the effect.
-export const socket = io(SOCKET_SERVER_URL, {
-  transports: ['websocket'],
-  autoConnect: false,
-});
+  return {
+    origin: devOrigin,
+    socketOrigin: devOrigin,
+    socketPath: "/socket.io",
+    mode: "dev",
+  };
+};
 
 const App: React.FC = () => {
   const [game, setGame] = useState<ExtendedCSGO | null>(null);
   const [match, setMatch] = useState<Match | null>(null);
+  const socketRef = useRef<Socket | null>(null);
 
   useEffect(() => {
-    socket.connect();
+    const runtime = getStageLinkRuntime();
 
-    const handleData = (data: ExtendedCSGO) => {
-      setGame(normalizeGameAssets(data));
-    };
+    console.log("StageLink runtime:", runtime);
 
-    const handleMatch = (matchData: Match) => {
-      setMatch(normalizeMatchAssets(matchData));
-    };
+    socket = io(runtime.socketOrigin, {
+      path: runtime.socketPath,
+      transports: ["websocket"],
+    });
 
-    const handleBombExplode = () => {
-      eventEmitter.emit('bombExplode');
-    };
+    socketRef.current = socket;
 
-    const handleRoundEnd = (score: unknown) => {
-      eventEmitter.emit('roundEnd', score);
-    };
+    socket.on("data", (data: ExtendedCSGO) => {
+      eventEmitter.emit("data", data);
+      setGame(data);
+    });
 
-    socket.on('data', handleData);
-    socket.on('match', handleMatch);
-    socket.on('bombExplode', handleBombExplode);
-    socket.on('roundEnd', handleRoundEnd);
+    socket.on("match", (matchData: Match) => {
+      setMatch(matchData);
+    });
+
+    socket.on("bombExplode", () => {
+      eventEmitter.emit("bombExplode");
+    });
+
+    socket.on("roundEnd", (result: ExtendedResult) => {
+      eventEmitter.emit("roundEnd", result);
+    });
 
     return () => {
-      socket.off('data', handleData);
-      socket.off('match', handleMatch);
-      socket.off('bombExplode', handleBombExplode);
-      socket.off('roundEnd', handleRoundEnd);
-      socket.disconnect();
+      socket?.disconnect();
+      socket = null;
+      socketRef.current = null;
     };
   }, []);
 
+  if (!game || !match) return null;
+
   return (
     <div className="App">
-      {/* Show a simple placeholder while waiting for socket data */}
-      {(!game || !match) ? (
-        <div className="App-loading">Waiting for match data…</div>
-      ) : (
-        <Layout game={game} match={match} />
-      )}
+      <Routes>
+        <Route path="/" element={<Layout game={game} match={match} />} />
+        <Route path="/cam/:id" element={<CamPage game={game} match={match} />} />
+      </Routes>
     </div>
+  );
+};
+
+const CamPage: React.FC<{ game: ExtendedCSGO; match: Match }> = ({ game, match }) => {
+  const { id } = useParams<{ id: string }>();
+  const camIndex = parseInt(id ?? "1", 10);
+
+  const left = game.map.team_ct.physicalSide === "left" ? game.map.team_ct : game.map.team_t;
+  const right = game.map.team_ct.physicalSide === "right" ? game.map.team_ct : game.map.team_t;
+
+  const leftPlacements = match.teamOne.physicalSide === "left" ? match.teamOne.placements : match.teamTwo.placements;
+  const rightPlacements = match.teamOne.physicalSide === "right" ? match.teamOne.placements : match.teamTwo.placements;
+
+  const isRight = camIndex > 5;
+  const index = isRight ? camIndex - 6 : camIndex - 1;
+  const team = isRight ? right : left;
+  const placements = isRight ? rightPlacements : leftPlacements;
+
+  const steamid = placements?.[index];
+  const player = game.players.find(p => p.steamid === steamid && p.team.id === team.id) ?? null;
+  const observed = game.player?.steamid ?? "";
+
+  return (
+    <SingleCam
+      player={player}
+      observed={player?.steamid === observed}
+      cameraIdentifier={`cam-${camIndex}`}
+    />
   );
 };
 

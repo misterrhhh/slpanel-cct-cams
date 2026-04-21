@@ -1,17 +1,15 @@
 @import url('https://fonts.googleapis.com/css2?family=Tomorrow:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
-@import "./fonts/highrise/highrise.css";
+@import "./fonts/Morganite/morganite.css";
 
 
 .App {
-  width: 100vw;
   height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  font-family: "Morganite", sans-serif;
 }
 
 
 :root {
-  --color-ct: #153FE9;
-  --color-t: #FE1250;
+  --color-panel-primary: 0, 0, 0;
+  --color-t: 247, 171, 7;
+  --color-ct: 1, 169, 231;
 }
